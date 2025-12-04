@@ -1,0 +1,917 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="data-repository-container">
+    <h1 class="page-title">数据仓库</h1>
+    
+    <!-- 筛选区域 -->
+    <div class="filter-section">
+        <div class="search-group">
+            <input type="text" id="keyword-filter" placeholder="搜索关键词、标题或摘要..." class="search-input">
+            <button id="search-btn" class="search-btn">搜索</button>
+            <button id="clear-btn" class="clear-btn">清空</button>
+        </div>
+        
+        <div class="date-range-filter">
+            <label>日期范围:</label>
+            <input type="date" id="start-date" class="date-input">
+            <span>至</span>
+            <input type="date" id="end-date" class="date-input">
+        </div>
+    </div>
+    
+    <!-- 数据统计卡片 -->
+    <div class="stats-cards">
+        <div class="stat-card">
+            <div class="stat-number" id="total-records">0</div>
+            <div class="stat-label">总记录数</div>
+        </div>
+        <div class="stat-card keywords-card" onclick="showKeywordsPanel()">
+            <div class="stat-number" id="total-keywords">0</div>
+            <div class="stat-label">关键词数量</div>
+            <div class="stat-status">点击查看</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="recent-records">0</div>
+            <div class="stat-label">今日新增</div>
+        </div>
+        <div class="stat-card ai-analysis-card" onclick="showAIAnalysisPanel()">
+            <div class="stat-number ai-icon">🤖</div>
+            <div class="stat-label">AI分析</div>
+            <div class="stat-status">开发中</div>
+        </div>
+    </div>
+    
+    <!-- 关键词浏览面板 -->
+    <div id="keywords-panel" class="keywords-panel" style="display: none;">
+        <div class="keywords-panel-header">
+            <h3>搜索关键词列表</h3>
+            <button class="close-btn" onclick="hideKeywordsPanel()">×</button>
+        </div>
+        <div class="keywords-panel-content">
+            <div id="keywords-loading" class="loading-container">
+                <div class="loading-spinner"></div>
+                <p>加载中...</p>
+            </div>
+            <div id="keywords-list" class="keywords-list" style="display: none;">
+                <div class="keywords-header">
+                    <h4>所有搜索过的关键词</h4>
+                    <div class="keywords-stats">
+                        <span>共 <span id="keywords-count">0</span> 个关键词</span>
+                    </div>
+                </div>
+                <div class="keywords-grid" id="keywords-grid">
+                    <!-- 关键词将通过JavaScript动态生成 -->
+                </div>
+            </div>
+            <div id="keywords-error" class="keywords-error" style="display: none;">
+                <p>加载关键词失败，请稍后重试</p>
+                <button class="retry-btn" onclick="loadKeywords()">重试</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI分析功能面板 -->
+    <div id="ai-analysis-panel" class="ai-analysis-panel" style="display: none;">
+        <div class="ai-panel-header">
+            <h3>AI智能分析</h3>
+            <button class="close-btn" onclick="hideAIAnalysisPanel()">×</button>
+        </div>
+        <div class="ai-panel-content">
+            <div class="ai-development-status">
+                <div class="status-icon">🔧</div>
+                <h4>功能开发中</h4>
+                <p>AI分析功能正在紧张开发中，敬请期待！</p>
+                <p>即将支持：</p>
+                <ul>
+                    <li>关键词趋势分析</li>
+                    <li>情感倾向分析</li>
+                    <li>主题聚类</li>
+                    <li>智能推荐</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- 数据展示区域 -->
+    <div class="data-content">
+        <div class="table-header">
+            <div class="header-left">
+                <h2>搜索结果列表</h2>
+                <button id="batch-delete-btn" class="batch-delete-btn" disabled>批量删除</button>
+            </div>
+            <div class="table-controls">
+                <div class="table-stats">
+                    <span id="display-count">显示 0-0 条，共 <span id="total-count">0</span> 条记录</span>
+                </div>
+                <div class="view-options">
+                    <select id="per-page" class="per-page-select">
+                        <option value="10">10条/页</option>
+                        <option value="20">20条/页</option>
+                        <option value="50">50条/页</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div id="data-loading" class="loading-container">
+            <div class="loading-spinner"></div>
+            <p>加载中...</p>
+        </div>
+        
+        <div id="data-table" class="data-table-container" style="display: none;">
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th class="checkbox-header">
+                                <input type="checkbox" id="select-all" class="select-all-checkbox">
+                            </th>
+                            <th>标题</th>
+                            <th>关键词</th>
+                            <th>摘要</th>
+                            <th>来源</th>
+                            <th>保存时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-list">
+                        <!-- 数据行会通过JavaScript动态加载 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="no-data" class="no-data" style="display: none;">
+            <div class="no-data-icon">📊</div>
+            <p>暂无符合条件的数据</p>
+            <button id="reset-search" class="reset-btn">重置搜索条件</button>
+        </div>
+        
+        <!-- 分页控制 -->
+        <div id="pagination" class="pagination" style="display: none;">
+            <button id="prev-page" class="page-btn" disabled>
+                上一页
+            </button>
+            <div id="page-info" class="page-info">
+                第 <span id="current-page">1</span> 页，共 <span id="total-pages">1</span> 页
+            </div>
+            <div class="page-numbers" id="page-numbers">
+                <!-- 页码按钮会动态生成 -->
+            </div>
+            <button id="next-page" class="page-btn" disabled>
+                下一页
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 显示关键词面板
+    function showKeywordsPanel() {
+        const keywordsPanel = document.getElementById('keywords-panel');
+        keywordsPanel.style.display = 'block';
+        loadKeywords();
+    }
+    
+    // 隐藏关键词面板
+    function hideKeywordsPanel() {
+        const keywordsPanel = document.getElementById('keywords-panel');
+        keywordsPanel.style.display = 'none';
+    }
+    
+
+
+    // 删除关键词功能
+    function deleteKeyword(keyword) {
+        if (!confirm(`确定要删除关键词 "${keyword}" 及其所有相关搜索记录吗？`)) {
+            return;
+        }
+        
+        fetch(`/api/keywords/${encodeURIComponent(keyword)}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // 重新加载关键词列表
+                loadKeywords();
+            } else {
+                alert('删除失败: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('删除关键词失败:', error);
+            alert('删除失败: ' + error.message);
+        });
+    }
+
+    // 加载关键词数据
+    function loadKeywords() {
+        console.log('开始加载关键词...');
+        const keywordsLoading = document.getElementById('keywords-loading');
+        const keywordsList = document.getElementById('keywords-list');
+        const keywordsError = document.getElementById('keywords-error');
+        const keywordsGrid = document.getElementById('keywords-grid');
+        const keywordsCount = document.getElementById('keywords-count');
+        
+        // 检查DOM元素是否存在
+        console.log('DOM元素检查:', {
+            keywordsLoading: !!keywordsLoading,
+            keywordsList: !!keywordsList,
+            keywordsError: !!keywordsError,
+            keywordsGrid: !!keywordsGrid,
+            keywordsCount: !!keywordsCount
+        });
+        
+        // 显示加载状态
+        keywordsLoading.style.display = 'flex';
+        keywordsList.style.display = 'none';
+        keywordsError.style.display = 'none';
+        
+        // 发送请求获取关键词
+        fetch('/api/keywords')
+            .then(response => {
+                console.log('API响应状态:', response.status);
+                if (!response.ok) {
+                    throw new Error('网络响应错误: ' + response.status);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log('API响应数据:', data);
+                if (data.success) {
+                    // 隐藏加载状态，显示关键词列表
+                    keywordsLoading.style.display = 'none';
+                    keywordsList.style.display = 'block';
+                    
+                    // 更新关键词数量
+                    keywordsCount.textContent = data.keywords.length;
+                    
+                    // 清空关键词网格
+                    keywordsGrid.innerHTML = '';
+                    
+                    // 生成关键词按钮
+                    data.keywords.forEach(keyword => {
+                        // 创建关键词容器
+                        const keywordContainer = document.createElement('div');
+                        keywordContainer.className = 'keyword-container';
+                        
+                        const keywordBtn = document.createElement('button');
+                        keywordBtn.className = 'keyword-btn';
+                        keywordBtn.textContent = keyword.keyword;
+                        keywordBtn.title = `使用次数: ${keyword.count}`;
+                        keywordBtn.addEventListener('click', () => {
+                            // 点击关键词时，使用该关键词进行筛选
+                            const keywordFilter = document.getElementById('keyword-filter');
+                            keywordFilter.value = keyword.keyword;
+                            // 调用搜索函数
+                            const searchBtn = document.getElementById('search-btn');
+                            searchBtn.click();
+                            hideKeywordsPanel();
+                        });
+                        
+                        // 创建删除按钮
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.className = 'keyword-delete-btn';
+                        deleteBtn.innerHTML = '×';
+                        deleteBtn.title = '删除关键词';
+                        deleteBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            if (confirm(`确定要删除关键词"${keyword.keyword}"吗？`)) {
+                                deleteKeyword(keyword.keyword);
+                            }
+                        });
+                        
+                        // 创建使用次数显示
+                        const usageCount = document.createElement('span');
+                        usageCount.className = 'keyword-usage';
+                        usageCount.textContent = `×${keyword.count}`;
+                        
+                        // 组装元素
+                        keywordContainer.appendChild(keywordBtn);
+                        keywordContainer.appendChild(usageCount);
+                        keywordContainer.appendChild(deleteBtn);
+                        keywordsGrid.appendChild(keywordContainer);
+                    });
+                } else {
+                    // 显示错误信息
+                    keywordsLoading.style.display = 'none';
+                    keywordsError.style.display = 'block';
+                    keywordsError.textContent = '加载关键词失败: ' + data.message;
+                }
+            })
+            .catch(error => {
+                console.error('加载关键词失败:', error);
+                keywordsLoading.style.display = 'none';
+                keywordsError.style.display = 'block';
+                keywordsError.textContent = '加载失败: ' + error.message;
+            });
+    }
+
+    // 图片错误处理函数
+    window.handleImageError = function(img) {
+        // 设置一个备用占位符
+        img.onerror = null; // 防止无限循环
+        const placeholder = document.createElement('div');
+        placeholder.className = 'image-placeholder';
+        placeholder.innerHTML = '📷';
+        placeholder.title = '图片加载失败';
+        img.parentNode.replaceChild(placeholder, img);
+    }
+    
+    // 显示通知函数
+    function showNotification(title, message, type = 'info') {
+        // 创建通知元素
+        const notification = document.createElement('div');
+        notification.className = `notification notification-${type}`;
+        notification.innerHTML = `
+            <div class="notification-title">${title}</div>
+            <div class="notification-message">${message}</div>
+        `;
+        
+        // 添加到页面
+        document.body.appendChild(notification);
+        
+        // 显示通知
+        setTimeout(() => {
+            notification.classList.add('show');
+        }, 10);
+        
+        // 自动隐藏通知
+        setTimeout(() => {
+            notification.classList.remove('show');
+            setTimeout(() => {
+                document.body.removeChild(notification);
+            }, 300);
+        }, 3000);
+    }
+    
+    // 链接验证函数
+    window.validateLink = function(url) {
+        // 检查链接是否为空或仅为#
+        if (!url || url === '#') {
+            showNotification('提示', '暂无可用链接', 'info');
+            return false;
+        }
+        
+        // 检查链接是否包含协议
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+            // 如果没有协议，添加https://并直接打开
+            const fixedUrl = 'https://' + url;
+            window.open(fixedUrl, '_blank');
+            return false;
+        }
+        
+        return true;
+    }
+    
+    // 页面加载完成后执行
+    document.addEventListener('DOMContentLoaded', function() {
+        const keywordInput = document.getElementById('keyword-filter');
+        const startDateInput = document.getElementById('start-date');
+        const endDateInput = document.getElementById('end-date');
+        
+        // 设置默认日期范围：一周前至今天
+        function setDefaultDateRange() {
+            const today = new Date();
+            const oneWeekAgo = new Date();
+            oneWeekAgo.setDate(today.getDate() - 7);
+            
+            // 格式化日期为YYYY-MM-DD
+            const formatDate = (date) => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+            
+            // 设置默认值
+            startDateInput.value = formatDate(oneWeekAgo);
+            endDateInput.value = formatDate(today);
+        };
+        
+        // 初始化时设置默认日期范围
+        setDefaultDateRange();
+        const searchBtn = document.getElementById('search-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const resetSearchBtn = document.getElementById('reset-search');
+        const dataList = document.getElementById('data-list');
+        const dataLoading = document.getElementById('data-loading');
+        const dataTable = document.getElementById('data-table');
+        const noData = document.getElementById('no-data');
+        const pagination = document.getElementById('pagination');
+        const prevPageBtn = document.getElementById('prev-page');
+        const nextPageBtn = document.getElementById('next-page');
+        const currentPageEl = document.getElementById('current-page');
+        const totalPagesEl = document.getElementById('total-pages');
+        const totalCountEl = document.getElementById('total-count');
+        const displayCountEl = document.getElementById('display-count');
+        const pageNumbersEl = document.getElementById('page-numbers');
+        const perPageSelect = document.getElementById('per-page');
+        const totalRecordsEl = document.getElementById('total-records');
+        const totalKeywordsEl = document.getElementById('total-keywords');
+        const recentRecordsEl = document.getElementById('recent-records');
+        
+        let currentPage = 1;
+        let totalPages = 1;
+        let perPage = 10;
+        
+        // 初始化统计信息
+        function updateStats() {
+            // 获取筛选条件
+            const keyword = keywordInput.value.trim();
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            
+            // 构建查询参数
+            const params = new URLSearchParams();
+            params.append('keyword', keyword);
+            params.append('start_date', startDate);
+            params.append('end_date', endDate);
+            params.append('page', 1);
+            params.append('per_page', 1);
+            
+            // 发送请求获取统计信息
+            fetch(`/api/data_repository?${params.toString()}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        totalRecordsEl.textContent = data.total;
+                        
+                        // 显示关键词数量
+                        if (data.stats && data.stats.unique_keywords !== undefined) {
+                            totalKeywordsEl.textContent = data.stats.unique_keywords;
+                        } else {
+                            totalKeywordsEl.textContent = '0';
+                        }
+                        
+                        // 显示今日新增记录数量
+                        if (data.stats && data.stats.today_records !== undefined) {
+                            recentRecordsEl.textContent = data.stats.today_records;
+                        } else {
+                            recentRecordsEl.textContent = '0';
+                        }
+                    }
+                });
+        }
+        
+        // 加载数据
+        function loadData(page = 1) {
+            const keyword = keywordInput.value.trim();
+            const startDate = startDateInput.value;
+            const endDate = endDateInput.value;
+            
+            // 显示加载状态
+            dataLoading.style.display = 'flex';
+            dataTable.style.display = 'none';
+            noData.style.display = 'none';
+            pagination.style.display = 'none';
+            
+            // 构建查询参数
+            const params = new URLSearchParams();
+            params.append('keyword', keyword);
+            params.append('start_date', startDate);
+            params.append('end_date', endDate);
+            params.append('page', page);
+            params.append('per_page', perPage);
+            
+            // 发送请求获取数据
+            fetch(`/api/data_repository?${params.toString()}`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('网络响应错误');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    // 隐藏加载状态
+                    dataLoading.style.display = 'none';
+                    
+                    if (data.success) {
+                        // 更新数据列表
+                        dataList.innerHTML = '';
+                        
+                        if (data.data && data.data.length > 0) {
+                            // 显示数据表格
+                            dataTable.style.display = 'block';
+                            
+                            // 填充数据
+                            data.data.forEach(item => {
+                                const row = document.createElement('tr');
+                                row.dataset.id = item.id;
+                                row.innerHTML = `
+                                    <td class="checkbox-cell">
+                                        <input type="checkbox" class="item-checkbox" data-id="${item.id}">
+                                    </td>
+                                    <td>
+                                        <div class="title-cell">
+                                            <a href="${item.link ? item.link : '#'}" target="_blank" class="result-title" title="跳转到原文" onclick="return validateLink(this.href)">${item.title}</a>
+                                            <div class="result-cover">
+                                                ${item.cover_url ? 
+                                                    `<img src="${item.cover_url}" alt="${item.title}" loading="lazy" class="result-image" onerror="handleImageError(this)">` : 
+                                                    `<div class="no-image-placeholder">📷</div>`
+                                                }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>${item.keyword}</td>
+                                    <td class="abstract-cell">${item.abstract}</td>
+                                    <td>${item.source || '未知'}</td>
+                                    <td>${item.created_at}</td>
+                                    <td>
+                                        ${item.link ? `
+                                        <a href="${item.link}" target="_blank" class="action-btn view-btn" title="在新窗口打开此页面" onclick="return validateLink(this.href)">查看</a>
+                                        ` : `
+                                        <button class="action-btn view-btn disabled" disabled title="无可用链接">查看</button>
+                                        `}
+                                        <button class="action-btn preview-btn" data-id="${item.id}">预览</button>
+                                        <button class="action-btn delete-btn" data-id="${item.id}">删除</button>
+                                    </td>
+                                `;
+                                dataList.appendChild(row);
+                            });
+                            
+                            // 更新分页信息
+                            currentPage = page;
+                            totalPages = data.pages;
+                            const totalItems = data.total;
+                            currentPageEl.textContent = currentPage;
+                            totalPagesEl.textContent = totalPages;
+                            totalCountEl.textContent = totalItems;
+                            
+                            // 更新显示范围
+                            const startItem = (currentPage - 1) * perPage + 1;
+                            const endItem = Math.min(currentPage * perPage, totalItems);
+                            displayCountEl.innerHTML = `显示 ${startItem}-${endItem} 条，共 <span id="total-count">${totalItems}</span> 条记录`;
+                            
+                            // 更新分页按钮状态
+                            prevPageBtn.disabled = currentPage <= 1;
+                            nextPageBtn.disabled = currentPage >= totalPages;
+                            
+                            // 生成页码按钮
+                            generatePageNumbers();
+                            
+                            // 显示分页
+                            pagination.style.display = 'flex';
+                        } else {
+                            // 显示无数据状态
+                            noData.style.display = 'flex';
+                        }
+                    } else {
+                        // 显示错误信息
+                        showNotification('错误', data.message || '获取数据失败', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading data:', error);
+                    dataLoading.style.display = 'none';
+                    showNotification('错误', '加载数据时发生错误', 'error');
+                });
+        }
+        
+        // 生成页码按钮
+        function generatePageNumbers() {
+            pageNumbersEl.innerHTML = '';
+            
+            // 显示当前页附近的页码
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, startPage + 4);
+            
+            // 调整起始页码，确保始终显示5个页码
+            if (endPage - startPage < 4) {
+                startPage = Math.max(1, endPage - 4);
+            }
+            
+            // 首页按钮
+            if (startPage > 1) {
+                addPageButton(1);
+                if (startPage > 2) {
+                    addEllipsis();
+                }
+            }
+            
+            // 添加中间的页码按钮
+            for (let i = startPage; i <= endPage; i++) {
+                addPageButton(i);
+            }
+            
+            // 末页按钮
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    addEllipsis();
+                }
+                addPageButton(totalPages);
+            }
+        }
+        
+        // 添加页码按钮
+        function addPageButton(pageNum) {
+            const button = document.createElement('button');
+            button.textContent = pageNum;
+            button.className = `page-number-btn ${pageNum === currentPage ? 'active' : ''}`;
+            button.addEventListener('click', function() {
+                loadData(pageNum);
+            });
+            pageNumbersEl.appendChild(button);
+        }
+        
+        // 添加省略号
+        function addEllipsis() {
+            const ellipsis = document.createElement('span');
+            ellipsis.className = 'page-ellipsis';
+            ellipsis.textContent = '...';
+            pageNumbersEl.appendChild(ellipsis);
+        }
+        
+        // 搜索按钮点击事件
+        searchBtn.addEventListener('click', function() {
+            currentPage = 1; // 重置到第一页
+            loadData(currentPage);
+        });
+        
+        // 清空按钮点击事件
+        clearBtn.addEventListener('click', resetFilters);
+        
+        // 重置搜索按钮点击事件
+        resetSearchBtn.addEventListener('click', resetFilters);
+        
+        // 重置筛选条件
+        function resetFilters() {
+            keywordInput.value = '';
+            startDateInput.value = '';
+            endDateInput.value = '';
+            currentPage = 1; // 重置到第一页
+            loadData(currentPage);
+        }
+        
+        // 每页显示数量变化事件
+        perPageSelect.addEventListener('change', function() {
+            perPage = parseInt(this.value);
+            currentPage = 1; // 重置到第一页
+            loadData(currentPage);
+        });
+        
+        // 上一页按钮点击事件
+        prevPageBtn.addEventListener('click', function() {
+            if (currentPage > 1) {
+                loadData(currentPage - 1);
+            }
+        });
+        
+        // 下一页按钮点击事件
+        nextPageBtn.addEventListener('click', function() {
+            if (currentPage < totalPages) {
+                loadData(currentPage + 1);
+            }
+        });
+        
+        // 键盘事件 - 回车搜索
+        keywordInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                currentPage = 1;
+                loadData(currentPage);
+            }
+        });
+        
+        // 页面初始化
+        setDefaultDateRange();
+        updateStats();
+        loadData();
+        loadKeywords();
+        
+
+        // 为动态添加的按钮绑定事件委托
+        document.addEventListener('click', function(e) {
+            // 预览按钮点击事件
+            if (e.target.classList.contains('preview-btn')) {
+                const id = e.target.getAttribute('data-id');
+                previewData(id);
+            }
+            // 删除按钮点击事件
+            else if (e.target.classList.contains('delete-btn')) {
+                const id = e.target.getAttribute('data-id');
+                confirmDelete([id]);
+            }
+        });
+        
+        // 预览数据
+        function previewData(id) {
+            // 获取当前行数据
+            const row = document.querySelector(`tr[data-id="${id}"]`);
+            if (!row) {
+                showNotification('错误', '未找到对应的数据行', 'error');
+                return;
+            }
+            
+            // 尝试从DOM中获取链接
+            const titleLink = row.querySelector('.result-title');
+            const link = titleLink ? titleLink.getAttribute('href') : null;
+            
+            if (!link || link === '#') {
+                showNotification('提示', '该数据没有可用的预览链接', 'info');
+                return;
+            }
+            
+            // 创建或获取模态框
+            let modal = document.getElementById('preview-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'preview-modal';
+                modal.className = 'modal-overlay';
+                modal.innerHTML = `
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h3>页面预览</h3>
+                            <button class="modal-close" id="close-modal">×</button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="iframe-container">
+                                <div class="loading-placeholder">加载中...</div>
+                                <iframe id="preview-iframe" src="" frameborder="0" sandbox="allow-same-origin allow-scripts allow-forms"></iframe>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.body.appendChild(modal);
+                
+                // 添加关闭事件
+                document.getElementById('close-modal').addEventListener('click', () => {
+                    modal.style.display = 'none';
+                    document.getElementById('preview-iframe').src = '';
+                });
+                
+                // 点击模态框外部关闭
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) {
+                        modal.style.display = 'none';
+                        document.getElementById('preview-iframe').src = '';
+                    }
+                });
+                
+                // 按ESC键关闭
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && modal.style.display === 'flex') {
+                        modal.style.display = 'none';
+                        document.getElementById('preview-iframe').src = '';
+                    }
+                });
+            }
+            
+            // 设置iframe源
+            const iframe = document.getElementById('preview-iframe');
+            const loadingPlaceholder = iframe.previousElementSibling;
+            
+            // 显示加载状态
+            loadingPlaceholder.style.display = 'flex';
+            
+            // 加载完成后隐藏加载状态
+            iframe.onload = function() {
+                loadingPlaceholder.style.display = 'none';
+            };
+            
+            // 设置iframe源
+            iframe.src = link;
+            
+            // 显示模态框
+            modal.style.display = 'flex';
+        }
+        
+        // 全选复选框事件
+        const selectAllCheckbox = document.getElementById('select-all');
+        const batchDeleteBtn = document.getElementById('batch-delete-btn');
+        
+        // 全选/取消全选
+        selectAllCheckbox.addEventListener('change', function() {
+            const isChecked = this.checked;
+            const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+            
+            itemCheckboxes.forEach(checkbox => {
+                checkbox.checked = isChecked;
+            });
+            
+            updateBatchDeleteButton();
+        });
+        
+        // 监听单个复选框变化
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('item-checkbox')) {
+                updateSelectAllCheckbox();
+                updateBatchDeleteButton();
+            }
+        });
+        
+        // 更新全选复选框状态
+        function updateSelectAllCheckbox() {
+            const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+            const checkedCheckboxes = document.querySelectorAll('.item-checkbox:checked');
+            selectAllCheckbox.checked = itemCheckboxes.length > 0 && itemCheckboxes.length === checkedCheckboxes.length;
+        }
+        
+        // 更新批量删除按钮状态
+        function updateBatchDeleteButton() {
+            const checkedCheckboxes = document.querySelectorAll('.item-checkbox:checked');
+            batchDeleteBtn.disabled = checkedCheckboxes.length === 0;
+        }
+        
+        // 批量删除按钮点击事件
+        batchDeleteBtn.addEventListener('click', function() {
+            const checkedCheckboxes = document.querySelectorAll('.item-checkbox:checked');
+            const selectedIds = Array.from(checkedCheckboxes).map(checkbox => checkbox.getAttribute('data-id'));
+            confirmDelete(selectedIds);
+        });
+        
+        // 删除确认对话框
+        function confirmDelete(ids) {
+            if (ids.length === 1) {
+                if (confirm(`确定要删除这条记录吗？`)) {
+                    deleteRecords(ids);
+                }
+            } else {
+                if (confirm(`确定要删除这 ${ids.length} 条记录吗？`)) {
+                    deleteRecords(ids);
+                }
+            }
+        }
+        
+        // 发送删除请求
+        function deleteRecords(ids) {
+            // 显示加载状态
+            const loading = document.getElementById('data-loading');
+            loading.style.display = 'flex';
+            
+            // 对每个ID发送删除请求
+            const deletePromises = ids.map(id => {
+                return fetch(`/api/delete_result/${id}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                }).then(response => {
+                    if (!response.ok) {
+                        throw new Error(`删除失败: ${response.status}`);
+                    }
+                    return response.json();
+                }).then(data => {
+                    if (!data.success) {
+                        throw new Error(data.message || '删除失败');
+                    }
+                    return id;
+                });
+            });
+            
+            Promise.allSettled(deletePromises)
+                .then(results => {
+                    loading.style.display = 'none';
+                    
+                    let successCount = 0;
+                    let errorCount = 0;
+                    
+                    results.forEach(result => {
+                        if (result.status === 'fulfilled') {
+                            successCount++;
+                            // 从UI中移除删除的行
+                            const row = document.querySelector(`tr[data-id="${result.value}"]`);
+                            if (row) {
+                                row.remove();
+                            }
+                        } else {
+                            errorCount++;
+                        }
+                    });
+                    
+                    // 显示删除结果
+                    if (errorCount > 0) {
+                        showNotification('删除结果', `成功删除 ${successCount} 条，失败 ${errorCount} 条`, errorCount > successCount ? 'error' : 'warning');
+                    } else {
+                        showNotification('删除成功', `成功删除 ${successCount} 条记录`, 'success');
+                    }
+                    
+                    // 重新加载数据以确保UI一致性
+                    setTimeout(() => {
+                        loadData(currentPage);
+                    }, 500);
+                    
+                    // 重置选择状态
+                    selectAllCheckbox.checked = false;
+                    updateBatchDeleteButton();
+                })
+                .catch(error => {
+                    loading.style.display = 'none';
+                    console.error('删除时发生错误:', error);
+                    showNotification('错误', '删除过程中发生错误', 'error');
+                });
+        }
+        
+        // AI分析功能相关函数
+        function showAIAnalysisPanel() {
+            document.getElementById('ai-analysis-panel').style.display = 'block';
+        }
+
+        function hideAIAnalysisPanel() {
+            document.getElementById('ai-analysis-panel').style.display = 'none';
+        }
+
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    /* 搜索区域优化样式 */
+    .search-form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        padding: 20px 0;
+    }
+    
+    .search-input-wrapper {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+    
+    .search-input {
+        flex: 1;
+        min-width: 300px;
+        padding: 15px 20px;
+        border: 2px solid #e1e5e9;
+        border-radius: 12px;
+        font-size: 16px;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .search-input:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        transform: translateY(-1px);
+    }
+    
+    .search-engine-select {
+        padding: 15px 20px;
+        border: 2px solid #e1e5e9;
+        border-radius: 12px;
+        background-color: white;
+        font-size: 16px;
+        color: #333;
+        cursor: pointer;
+        min-width: 180px;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    
+    .search-engine-select:hover {
+        border-color: #3498db;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    
+    .search-engine-select:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+    }
+    
+    .search-button {
+        padding: 15px 30px;
+        background: linear-gradient(135deg, #27ae60, #229954);
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 3px 10px rgba(76, 175, 80, 0.2);
+        white-space: nowrap;
+    }
+    
+    .search-button:hover {
+        background: linear-gradient(135deg, #229954, #1e8449);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(76, 175, 80, 0.3);
+    }
+    
+    .search-button:active {
+        transform: translateY(0);
+    }
+    
+    .search-tips {
+        text-align: left;
+        color: #7f8c8d;
+        font-size: 14px;
+        margin: 0;
+        padding: 10px 20px;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        border-left: 4px solid #3498db;
+        font-style: italic;
+        transition: all 0.3s ease;
+    }
+    
+    /* 结果相关样式 */
+    .result-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 8px;
+    }
+    
+    .result-source {
+        background-color: #e3f2fd;
+        color: #1976d2;
+        padding: 4px 12px;
+        border-radius: 12px;
+        font-size: 12px;
+        white-space: nowrap;
+        font-weight: 500;
+    }
+    
+    .result-title {
+        margin: 0 10px 0 0;
+        flex: 1;
+    }
+    
+    /* 界面优化样式 */
+    .search-card {
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .search-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+    }
+    
+    /* 加载动画样式 */
+    .loading-animation {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(33, 150, 243, 0.3);
+        border-radius: 50%;
+        border-top-color: #2196F3;
+        animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+    
+    /* 结果卡片悬停效果 */
+    .result-item {
+        transition: all 0.3s ease;
+    }
+    
+    .result-item:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+    }
+</style>
+<div class="dashboard">
+    <!-- 页面标题 -->
+    <div class="page-header">
+        <h1><i class="header-icon">📊</i> 数据分析仪表盘</h1>
+        <p>通过智能搜索获取数据并进行分析处理</p>
+    </div>
+    
+    <!-- 搜索区域 -->
+    <div class="search-section">
+        <div class="search-card">
+            <h2 style="text-align: left;"><i class="section-icon">🔍</i> 智能搜索</h2>
+            <div class="search-form">
+                <div class="search-input-wrapper">
+                    <input 
+                        type="text" 
+                        id="search-keyword" 
+                        placeholder="请输入搜索关键词或需求描述..."
+                        class="search-input"
+                    >
+                    <select id="search-engine" class="search-engine-select">
+        <option value="all" selected>全部搜索引擎</option>
+        <option value="baidu">百度</option>
+        <option value="sougou">搜狗</option>
+                    </select>
+                    <button 
+                        id="search-button" 
+                        class="search-button"
+                        onclick="performSearch()"
+                    >
+                        <i class="button-icon">🚀</i>
+                        搜索
+                    </button>
+                </div>
+                <p class="search-tips">
+                    💡 提示：输入您想要搜索的关键词，选择搜索引擎，系统将为您获取相关信息
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 结果头部 -->
+    <div id="results-header" class="results-header-section">
+        <!-- 结果头部信息将通过JavaScript动态生成 -->
+    </div>
+    
+    <!-- 搜索结果区域 -->
+    <div id="search-results" class="results-section">
+        <div class="empty-state">
+            <h3>👈 开始搜索</h3>
+            <p>请在上方输入搜索关键词，系统将为您获取相关数据</p>
+        </div>
+    </div>
+</div>
+{% endblock %}

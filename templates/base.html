@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能瞭望数据分析处理系统{% if title %} - {{ title }}{% endif %}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="/static/js/main.js" defer></script>
+    <link rel="shortcut icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232196F3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z'%3E%3C/path%3E%3C/svg%3E" type="image/svg+xml">
+</head>
+<body>
+    <!-- 页面容器 -->
+    <div class="container">
+        <!-- 仅在用户登录后显示导航 -->
+        {% if current_user.is_authenticated %}
+        <!-- 顶部导航栏 -->
+        <header class="navbar">
+            <div class="navbar-logo">
+                <svg class="logo-image" width="40" height="40" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 21l-6-6m2-5a7 7 0 1 1-14 0 7 7 0 0 1 14 0z" stroke="#2196F3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="12" cy="12" r="3" fill="#2196F3"/>
+                </svg>
+                <span class="logo-text">智能瞭望数据分析处理系统</span>
+            </div>
+            
+            <nav class="navbar-nav">
+                <a href="/dashboard" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+                    <i class="nav-icon">📊</i>
+                    <span class="nav-text">仪表盘</span>
+                </a>
+                <a href="/data_repository" class="nav-item {% if active_page == 'data_repository' %}active{% endif %}">
+                    <i class="nav-icon">📚</i>
+                    <span class="nav-text">数据仓库</span>
+                </a>
+                <div class="nav-divider"></div>
+                <a href="/logout" class="nav-item logout">
+                    <i class="nav-icon">🚪</i>
+                    <span class="nav-text">退出登录</span>
+                </a>
+            </nav>
+            
+            <div class="navbar-user">
+                <span class="user-name">欢迎，{{ current_user.username }}</span>
+            </div>
+        </header>
+        {% endif %}
+        
+        <!-- 主内容区域 -->
+        <main class="main-content">
+            {% block content %}
+            <!-- 子页面内容将在这里渲染 -->
+            {% endblock %}
+        </main>
+        
+        <!-- 页脚 -->
+        {% if current_user.is_authenticated %}
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2024 智能瞭望数据分析处理系统 | 技术支持：AI数据智能团队</p>
+            </div>
+        </footer>
+        {% endif %}
+    </div>
+    
+    <!-- 通知消息容器 -->
+    <div class="notifications"></div>
+</body>
+</html>
